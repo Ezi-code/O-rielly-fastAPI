@@ -1,71 +1,72 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+"""User routes - API endpoints."""
 
-from users.models import User
-from users.resources import save_session, revoke_session
-from users.schemas import UserCreate, UserOut, LoginRequest, Token, LoginResponse
-from database import get_db
+from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
-from users.security import (
-    hash_password,
-    verify_password,
-    create_access_token,
-    get_current_user_payload,
+
+from core.exceptions import AuthenticationError
+from core.security import create_access_token
+from settings.database import get_db
+from users.dependencies import get_current_user
+from users.resources import revoke_session, save_session
+from users.schemas import (
+    LoginRequest,
+    LoginResponse,
+    Token,
+    UserCreate,
+    UserOut,
 )
+from users.services import UserService
 
 router = APIRouter(tags=["users"], prefix="/users")
+user_service = UserService()
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 async def register(user_in: UserCreate, db: Session = Depends(get_db)):
-    user = User(
-        username=user_in.username,
-        email=user_in.email,
-        hashed_password=hash_password(user_in.password),
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    return user
+    """Register a new user."""
+    return user_service.create(db, user_in=user_in)
 
 
 @router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
 async def login(body: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == body.username).first()
-    print(user.username)
-    if not user or not verify_password(body.password, user.hashed_password):
-        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    """Login and get access token."""
+    user = user_service.authenticate(db, username=body.username, password=body.password)
+    if not user:
+        raise AuthenticationError(detail="Incorrect username or password")
 
     access_token, jti, exp = create_access_token(data={"sub": str(user.id)})
     save_session(db, jti=jti, user_id=user.id, expires_at=exp)
 
-    token = Token(access_token=access_token)
-    user_out = UserOut.model_validate(user)
-    return LoginResponse(token=token, user=user_out)
+    return LoginResponse(
+        token=Token(access_token=access_token),
+        user=UserOut.model_validate(user),
+    )
 
 
 @router.post("/token", response_model=Token, status_code=status.HTTP_200_OK)
 async def login_for_access_token(request: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.username == request.username).first()
+    """OAuth2 compatible token login."""
+    user = user_service.authenticate(
+        db, username=request.username, password=request.password
+    )
+    if not user:
+        raise AuthenticationError(detail="Incorrect username or password")
 
-    if not user or not verify_password(request.password, user.hashed_password):
-        raise HTTPException(status_code=400, detail="Incorrect username or password")
-
-    access_token, _, _ = create_access_token(data={"sub": user.username})
-
+    access_token, _, _ = create_access_token(data={"sub": str(user.id)})
     return Token(access_token=access_token)
 
 
 @router.get("/me", status_code=status.HTTP_200_OK)
-async def me(payload=Depends(get_current_user_payload)):
+async def get_me(payload=Depends(get_current_user)):
+    """Get current user information."""
     return {"sub": payload["sub"], "jti": payload["jti"]}
 
 
-@router.post("/logout", status_code=status.HTTP_200_OK)
-async def logout_refresh(
-    request=Depends(get_current_user_payload), db: Session = Depends(get_db)
-):
-    jti = request.get("jti")
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(payload=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Logout and revoke current session."""
+    jti = payload.get("jti")
     if not jti:
-        raise HTTPException(status_code=400, detail="JTI required")
+        raise AuthenticationError(detail="JTI required")
     revoke_session(db, jti=jti)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -1,38 +1,33 @@
-"""user resources."""
+"""User resources - session management."""
+
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
-from datetime import datetime
+
 from users.models import UserSession
 
 
-class AuthManager:
-    """user authentication manager."""
-
-    def __init__(self, username: str, password: str):
-        self.username = username
-        self.password = password
-
-
 def save_session(db: Session, *, jti: str, user_id: str, expires_at: datetime) -> None:
-    """save session."""
-    db.add(UserSession(jti=jti, user_id=user_id, expires_at=expires_at))
+    """Save a user session."""
+    session = UserSession(jti=jti, user_id=user_id, expires_at=expires_at)
+    db.add(session)
     db.commit()
 
 
 def revoke_session(db: Session, jti: str) -> None:
-    """Revoke a session."""
-    row = db.query(UserSession).filter(UserSession.jti == jti).first()
-    if row and not row.revoked:
-        row.revoked = True
-        db.add(row)
+    """Revoke a user session."""
+    session = db.query(UserSession).filter(UserSession.jti == jti).first()
+    if session and not session.revoked:
+        session.revoked = True
+        db.add(session)
         db.commit()
 
 
 def is_session_active(db: Session, jti: str) -> bool:
-    """Check if session exists."""
-    row = db.query(UserSession).filter(UserSession.jti == jti).first()
-    if not row:
+    """Check if a session is active."""
+    session = db.query(UserSession).filter(UserSession.jti == jti).first()
+    if not session:
         return False
-    if row.expires_at < datetime.now():
+    if session.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
         return False
-    return not row.revoked
+    return not session.revoked

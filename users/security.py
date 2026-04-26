@@ -2,11 +2,11 @@ import uuid
 
 from passlib.context import CryptContext
 from jose import jwt, JWTError
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from fastapi.security import OAuth2PasswordBearer
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from database import get_db
+from settings.database import get_db
 from users.resources import is_session_active
 
 pwd_conext = CryptContext(schemes=["argon2"], deprecated="auto")
@@ -26,9 +26,9 @@ def verify_password(plain_password, hashed_password):
 
 def create_access_token(data: dict):
     jti = str(uuid.uuid4())
-    now = datetime.now()
+    now = datetime.now(timezone.utc)
     to_encode = data.copy()
-    expire = datetime.now() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update(
         {
             "iat": int(now.timestamp()),

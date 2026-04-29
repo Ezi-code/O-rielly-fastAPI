@@ -1,6 +1,5 @@
 """User services - business logic layer."""
 
-from operator import add
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -8,7 +7,7 @@ from sqlalchemy.orm import Session
 from core.exceptions import ConflictError, NotFoundError, UserNotFoundError
 from core.security import hash_password, verify_password
 from users.models import User, UserProfile
-from users.schemas import UserCreateUpdate, UserProfileCreate
+from users.schemas import UserCreateUpdate
 
 
 class UserService:

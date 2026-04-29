@@ -48,7 +48,9 @@ def upgrade() -> None:
 def downgrade() -> None:
     """Downgrade schema."""
     op.drop_constraint(
-        "fk_post_comment_replies_author_users", "post_comment_replies", type_="foreignkey"
+        "fk_post_comment_replies_author_users",
+        "post_comment_replies",
+        type_="foreignkey",
     )
     op.drop_column("post_comment_replies", "author")
     op.drop_constraint(

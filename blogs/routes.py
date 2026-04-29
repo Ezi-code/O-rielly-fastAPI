@@ -10,7 +10,6 @@ from blogs.schemas import (
     Post,
     PostCreateUpdate,
     PostComment,
-    PostCommentReply,
     PostCommentCreate,
     PostCommentReplyCreate,
 )

@@ -3,9 +3,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from annotated_types import BaseMetadata
 from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean
-from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from settings.database import Base

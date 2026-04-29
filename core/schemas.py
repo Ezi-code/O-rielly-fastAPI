@@ -1,10 +1,8 @@
 """Base schemas for Pydantic models."""
 
 from datetime import datetime
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
-from rich.tree import Tree
 
 
 class BaseSchema(BaseModel):

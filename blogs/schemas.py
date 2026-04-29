@@ -1,6 +1,5 @@
 """Blog schemas for request/response validation."""
 
-from datetime import datetime
 from uuid import UUID
 from core.schemas import BaseSchema
 

@@ -3,23 +3,12 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, HttpUrl
+
+from core.schemas import BaseSchema
 
 
-class UserBase(BaseModel):
-    """Base user schema."""
-
-    username: str = Field(min_length=3, max_length=50)
-    email: EmailStr
-
-
-class UserCreate(UserBase):
-    """Schema for creating a user."""
-
-    password: str = Field(min_length=8, max_length=100)
-
-
-class UserUpdate(BaseModel):
+class UserCreateUpdate(BaseModel):
     """Schema for updating a user."""
 
     username: str | None = Field(default=None, min_length=3, max_length=50)
@@ -27,15 +16,11 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=100)
 
 
-class UserOut(UserBase):
+class UserOut(BaseSchema):
     """Schema for user output."""
 
-    id: UUID
-    created_at: datetime
-
-    model_config = {
-        "from_attributes": True,
-    }
+    username: str
+    email: EmailStr
 
 
 class LoginRequest(BaseModel):
@@ -57,3 +42,19 @@ class LoginResponse(BaseModel):
 
     token: Token
     user: UserOut
+
+
+class UserProfile(BaseSchema):
+    """user profile schema."""
+
+    user: UserOut
+    profile_picture: HttpUrl | None = None
+    address: str | None = None
+
+
+class UserProfileCreate(BaseModel):
+    """user profile create schema."""
+
+    user_id: UUID
+    address: str | None = None
+    profile_picture: str | None = None

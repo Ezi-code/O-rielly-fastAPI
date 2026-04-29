@@ -3,10 +3,14 @@
 import uuid
 from datetime import datetime, timezone
 
+from annotated_types import BaseMetadata
 from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import UUID
-
+from sqlalchemy.orm import relationship
 from settings.database import Base
+
+from core.models import BaseModel
 
 
 def utcnow() -> datetime:
@@ -14,19 +18,12 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-class User(Base):
+class User(BaseModel):
     """User model."""
 
-    __tablename__ = "users"
-
-    id = Column(
-        UUID(as_uuid=True), primary_key=True, nullable=False, default=uuid.uuid4
-    )
     username = Column(String, unique=True, nullable=False, index=True)
     email = Column(String, unique=True, nullable=False, index=True)
     hashed_password = Column(String, nullable=False)
-    created_at = Column(DateTime, default=utcnow, nullable=False)
-    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     def __repr__(self):
         return f"<User {self.username}>"
@@ -45,3 +42,16 @@ class UserSession(Base):
     created_at = Column(DateTime, default=utcnow, nullable=False)
     expires_at = Column(DateTime, nullable=False)
     revoked = Column(Boolean, default=False, nullable=False)
+
+
+class UserProfile(BaseModel):
+    """user profile model."""
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", name="user_account"),
+        nullable=False,
+    )
+    user = relationship("User", lazy="joined")
+    profile_picture = Column(String(500), nullable=True)
+    address = Column(String(500), nullable=True)

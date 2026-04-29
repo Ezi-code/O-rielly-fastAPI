@@ -1,11 +1,14 @@
 """User services - business logic layer."""
 
+from operator import add
+from uuid import UUID
+
 from sqlalchemy.orm import Session
 
 from core.exceptions import ConflictError, NotFoundError, UserNotFoundError
 from core.security import hash_password, verify_password
-from users.models import User
-from users.schemas import UserCreate, UserUpdate
+from users.models import User, UserProfile
+from users.schemas import UserCreateUpdate, UserProfileCreate
 
 
 class UserService:
@@ -29,7 +32,7 @@ class UserService:
         """Get user by email."""
         return db.query(User).filter(User.email == email).first()
 
-    def create(self, db: Session, user_in: UserCreate) -> User:
+    def create(self, db: Session, user_in: UserCreateUpdate) -> User:
         """Create a new user."""
         # Check if username exists
         if self.get_by_username(db, user_in.username):
@@ -56,19 +59,21 @@ class UserService:
         """Authenticate user."""
         user = self.get_by_username(db, username)
         if not user:
-            return UserNotFoundError
+            return None
         if not verify_password(password, user.hashed_password):
             return None
         return user
 
-    def update(self, db: Session, user: User, user_in: UserUpdate) -> User:
+    def update(self, db: Session, user: User, user_in: UserCreateUpdate) -> User:
         """Update user."""
-        update_data = user_in.model_dump(exclude_unset=True)
+        updated_data = user_in.model_dump(exclude_unset=True)
 
-        if "password" in update_data:
-            update_data["hashed_password"] = hash_password(update_data.pop("password"))
+        if "password" in updated_data:
+            updated_data["hashed_password"] = hash_password(
+                updated_data.pop("password")
+            )
 
-        for field, value in update_data.items():
+        for field, value in updated_data.items():
             setattr(user, field, value)
 
         db.add(user)
@@ -81,3 +86,23 @@ class UserService:
         user = self.get_by_id(db, user_id)
         db.delete(user)
         db.commit()
+        db.refresh()
+
+
+class UserProfileServices:
+    """user profile services."""
+
+    def __init__(self):
+        self.model = UserProfile
+
+    def get_user_profile(self, user_id: UUID, db: Session) -> UserProfile:
+        """get a user's profile."""
+        return db.query(self.model).filter(self.model.user_id == user_id).first()
+
+    def create_user_profile(self, db: Session, user_id):
+        """create user profile."""
+        user_profile = UserProfile(user_id=user_id)
+        db.add(user_profile)
+        db.commit()
+        db.refresh(user_profile)
+        return user_profile

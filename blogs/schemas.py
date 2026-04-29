@@ -2,62 +2,49 @@
 
 from datetime import datetime
 from uuid import UUID
+from core.schemas import BaseSchema
 
 from pydantic import BaseModel, Field
 
 
-class PostBase(BaseModel):
+class PostCreateUpdate(BaseModel):
     """Base post schema."""
 
     title: str = Field(min_length=5, max_length=200)
     content: str = Field(min_length=10)
 
 
-class PostCreate(PostBase):
-    """Schema for creating a post."""
-
-    pass
-
-
-class PostUpdate(BaseModel):
-    """Schema for updating a post."""
-
-    title: str | None = Field(default=None, min_length=5, max_length=200)
-    content: str | None = Field(default=None, min_length=10)
-
-
-class Post(PostBase):
+class Post(PostCreateUpdate):
     """Schema for post output."""
 
-    id: UUID
+    title: str
+    content: str
     author_id: UUID | None = None
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = {"from_attributes": True}
 
 
-class PostComment(BaseModel):
-    """Post comment schema."""
+class PostCommentCreate(BaseModel):
+    """Schema for creating a post comment (input only)."""
 
-    id: UUID
+    comment: str = Field(min_length=1)
+
+
+class PostComment(BaseSchema):
+    """Post comment schema (output)."""
+
     post_id: UUID
     comment: str
     author: UUID
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = {"form_attributes": True}
 
 
-class PostCommentReply(BaseModel):
-    """Post comment reply schema."""
+class PostCommentReplyCreate(BaseModel):
+    """Schema for creating a post comment reply (input only)."""
 
-    id: UUID
+    reply: str = Field(min_length=1)
+
+
+class PostCommentReply(BaseSchema):
+    """Post comment reply schema (output)."""
+
     comment_id: UUID
     reply: str
     author: UUID
-    created_at: datetime
-    updated_at: datetime
-
-    model_config = {"from_attributes": True}

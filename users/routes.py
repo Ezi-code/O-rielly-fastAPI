@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
-from core.exceptions import AuthenticationError
+from core.exceptions import AuthenticationError, NotFoundError
 from core.security import create_access_token
 from settings.database import get_db
 from users.dependencies import get_current_user
@@ -12,19 +12,23 @@ from users.schemas import (
     LoginRequest,
     LoginResponse,
     Token,
-    UserCreate,
+    UserCreateUpdate,
     UserOut,
+    UserProfile,
 )
-from users.services import UserService
+from users.services import UserProfileServices, UserService
 
 router = APIRouter(tags=["users"], prefix="/users")
 user_service = UserService()
+user_profile_service = UserProfileServices()
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(user_in: UserCreate, db: Session = Depends(get_db)):
+async def register(user_in: UserCreateUpdate, db: Session = Depends(get_db)):
     """Register a new user."""
-    return user_service.create(db, user_in=user_in)
+    user = user_service.create(db, user_in=user_in)
+    user_profile_service.create_user_profile(db, user_id=user.id)
+    return user
 
 
 @router.post("/login", response_model=LoginResponse, status_code=status.HTTP_200_OK)
@@ -56,10 +60,17 @@ async def login_for_access_token(request: LoginRequest, db: Session = Depends(ge
     return Token(access_token=access_token)
 
 
-@router.get("/me", status_code=status.HTTP_200_OK)
-async def get_me(payload=Depends(get_current_user)):
+@router.get("/me", status_code=status.HTTP_200_OK, response_model=UserProfile)
+async def get_me(payload=Depends(get_current_user), db: Session = Depends(get_db)):
     """Get current user information."""
-    return {"sub": payload["sub"], "jti": payload["jti"]}
+
+    user = user_service.get_by_id(user_id=payload.get("sub"), db=db)
+    user_profile = user_profile_service.get_user_profile(user_id=user.id, db=db)
+    if not user_profile:
+        raise NotFoundError(
+            detail="User profile not found. Please complete your profile setup."
+        )
+    return user_profile
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

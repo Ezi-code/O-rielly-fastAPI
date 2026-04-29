@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import NotFoundError
 from blogs.models import Post, PostComments, PostCommentReply
-from blogs.schemas import PostCreate, PostUpdate
+from blogs.schemas import PostCreateUpdate
 
 
 class PostService:
@@ -40,7 +40,7 @@ class PostService:
         )
 
     def create(
-        self, db: Session, post_in: PostCreate, author_id: UUID | None = None
+        self, db: Session, post_in: PostCreateUpdate, author_id: UUID | None = None
     ) -> Post:
         """Create a new post."""
         post = Post(
@@ -53,7 +53,7 @@ class PostService:
         db.refresh(post)
         return post
 
-    def update(self, db: Session, post: Post, post_in: PostUpdate) -> Post:
+    def update(self, db: Session, post: Post, post_in: PostCreateUpdate) -> Post:
         """Update a post."""
         update_data = post_in.model_dump(exclude_unset=True)
 
@@ -78,9 +78,11 @@ class PostCommentService:
     def __init__(self):
         self.model = PostComments
 
-    def create_post_comment(self, db: Session, post_id: UUID, comment: str):
+    def create_post_comment(
+        self, db: Session, post_id: UUID, comment: str, author_id: UUID
+    ):
         """create post comment."""
-        post_comment = self.model(post_id=post_id, comment=comment)
+        post_comment = self.model(post_id=post_id, comment=comment, author=author_id)
         db.add(post_comment)
         db.commit()
         db.refresh(post_comment)
@@ -120,9 +122,13 @@ class PostCommentReplyService:
     def __init__(self):
         self.model = PostCommentReply
 
-    def create_post_comment_reply(self, db: Session, comment_id: UUID, reply: str):
+    def create_post_comment_reply(
+        self, db: Session, comment_id: UUID, reply: str, author_id: UUID
+    ):
         """create post comment reply."""
-        post_comment_reply = self.model(comment_id=comment_id, reply=reply)
+        post_comment_reply = self.model(
+            comment_id=comment_id, reply=reply, author=author_id
+        )
         db.add(post_comment_reply)
         db.commit()
         db.refresh(post_comment_reply)
@@ -132,12 +138,14 @@ class PostCommentReplyService:
         """get post comments by id."""
         return db.query(self.model).filter(self.model.comment_id == comment_id).all()
 
-    def update_post_comment_reply(self, db: Session, reply_id: UUID, reply: str):
+    def update_post_comment_reply(
+        self, db: Session, reply_id: UUID, reply: str, author_id: UUID
+    ):
         """update post comment reply."""
         post_comment_reply = (
             db.query(self.model).filter(self.model.id == reply_id).first()
         )
-        if post_comment_reply:
+        if post_comment_reply and post_comment_reply.author == author_id:
             post_comment_reply.reply = reply
             db.add(post_comment_reply)
             db.commit()
@@ -145,12 +153,12 @@ class PostCommentReplyService:
             return post_comment_reply
         raise NotFoundError(detail="Post comment reply not found")
 
-    def delete_post_comment_reply(self, db: Session, reply_id: UUID):
+    def delete_post_comment_reply(self, db: Session, reply_id: UUID, author_id: UUID):
         """delete post comment reply."""
         post_comment_reply = (
             db.query(self.model).filter(self.model.id == reply_id).first()
         )
-        if post_comment_reply:
+        if post_comment_reply and post_comment_reply.author == author_id:
             db.delete(post_comment_reply)
             db.commit()
             return True

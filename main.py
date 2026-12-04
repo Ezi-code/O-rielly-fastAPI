@@ -15,7 +15,7 @@ from core.error_handlers import (
 from core.exceptions import APIError
 from core.health import router as health_router
 from core.middleware import RequestLoggingMiddleware, SecurityHeadersMiddleware
-from settings.database import init_db
+from core.database import init_db
 from users import routes as user_routes
 
 # Configure logging
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI):
     """Application lifespan - startup and shutdown events."""
     logger.info("Starting up application...")
     init_db()
@@ -44,11 +44,11 @@ app = FastAPI(
 )
 
 # Add middleware
-app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(middleware_class=SecurityHeadersMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Configure appropriately for production
+    middleware_class=CORSMiddleware,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

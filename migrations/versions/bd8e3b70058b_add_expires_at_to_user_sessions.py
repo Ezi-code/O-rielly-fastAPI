@@ -11,7 +11,6 @@ from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
 revision: str = "bd8e3b70058b"
 down_revision: Union[str, Sequence[str], None] = "add_author_to_comment_tables"

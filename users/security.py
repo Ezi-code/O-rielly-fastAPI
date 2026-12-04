@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.security import OAuth2PasswordBearer
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from settings.database import get_db
+from core.database import get_db
 from users.resources import is_session_active
 
 pwd_conext = CryptContext(schemes=["argon2"], deprecated="auto")

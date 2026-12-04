@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import AuthenticationError, NotFoundError
 from core.security import create_access_token
-from settings.database import get_db
+from core.database import get_db
 from users.dependencies import get_current_user
 from users.resources import revoke_session, save_session
 from users.schemas import (

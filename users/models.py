@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
-from settings.database import Base
+from core.database import Base
 
 from core.models import BaseModel
 

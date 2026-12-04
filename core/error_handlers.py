@@ -24,7 +24,7 @@ async def integrity_error_handler(
     request: Request, exc: IntegrityError
 ) -> JSONResponse:
     """Handle database integrity errors."""
-    logger.error(f"Integrity Error: {str(exc)}")
+    logger.error(f"Integrity Error: {exec}")
     return JSONResponse(
         status_code=status.HTTP_409_CONFLICT,
         content={"detail": "Database integrity error"},
@@ -33,7 +33,7 @@ async def integrity_error_handler(
 
 async def general_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Handle unexpected errors."""
-    logger.error(f"Unexpected error: {str(exc)}", exc_info=True)
+    logger.error(f"Unexpected error: {exc}", exc_info=True)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"detail": "Internal server error"},

@@ -8,7 +8,6 @@ Create Date: 2025-12-03 13:42:55.319749
 
 from typing import Sequence, Union
 
-
 # revision identifiers, used by Alembic.
 revision: str = "fc08070eda89"
 down_revision: Union[str, Sequence[str], None] = None

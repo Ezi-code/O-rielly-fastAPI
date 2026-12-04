@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     DATABASE_URL: Optional[str] = None
 
     @property
-    def DATABASE_URL_SYNC(self) -> str:
+    def database_url_sync(self) -> str:
         """Synchronous database URL."""
         if self.DATABASE_URL:
             # Convert async URL to sync if needed
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     @property
     def db_url(self) -> str:
         """Database URL (alias for backward compatibility)."""
-        return self.DATABASE_URL_SYNC
+        return self.database_url_sync
 
     # Security configuration
     SECRET_KEY: str = "your-secret-key-change-in-production"

@@ -14,7 +14,7 @@ from blogs.schemas import (
     PostCommentReplyCreate,
 )
 from blogs.services import PostService, PostCommentReplyService, PostCommentService
-from settings.database import get_db
+from core.database import get_db
 from users.dependencies import get_current_user
 
 router = APIRouter(tags=["blogs"], prefix="/blogs")

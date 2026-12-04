@@ -6,44 +6,35 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from core.exceptions import NotFoundError
-from blogs.models import Post, PostComments, PostCommentReply
+from blogs.models import Blog, BlogComments, BlogCommentReply
 from blogs.schemas import PostCreateUpdate
+from .resources import BlogRepo
 
 
 class PostService:
     """Service for post-related operations."""
 
-    def __init__(self):
-        self.model = Post
+    def __init__(self, blog_repo: BlogRepo):
+        self.repo = blog_repo
 
-    def get_by_id(self, db: Session, post_id: UUID) -> Post:
+    def get_by_id(self, post_id: UUID) -> Blog | None:
         """Get a post by ID."""
-        post = db.query(Post).filter(Post.id == post_id).first()
-        if not post:
-            raise NotFoundError(detail="Post not found")
-        return post
+        return self.repo.get(post_id)
 
     def get_multi(
         self,
-        db: Session,
         *,
         skip: int = 0,
         limit: int = 100,
-    ) -> List[Post]:
+    ) -> List[Blog]:
         """Get multiple posts with pagination."""
-        return (
-            db.query(Post)
-            .order_by(Post.created_at.desc())
-            .offset(skip)
-            .limit(limit)
-            .all()
-        )
+        return self.repo.get_all_blogs(skip, limit)
 
     def create(
         self, db: Session, post_in: PostCreateUpdate, author_id: UUID | None = None
-    ) -> Post:
+    ) -> Blog:
         """Create a new post."""
-        post = Post(
+        post = Blog(
             title=post_in.title,
             content=post_in.content,
             author_id=author_id,
@@ -53,7 +44,7 @@ class PostService:
         db.refresh(post)
         return post
 
-    def update(self, db: Session, post: Post, post_in: PostCreateUpdate) -> Post:
+    def update(self, db: Session, post: Blog, post_in: PostCreateUpdate) -> Blog:
         """Update a post."""
         update_data = post_in.model_dump(exclude_unset=True)
 
@@ -76,7 +67,7 @@ class PostCommentService:
     """Service for post comment related operations."""
 
     def __init__(self):
-        self.model = PostComments
+        self.model = BlogComments
 
     def create_post_comment(
         self, db: Session, post_id: UUID, comment: str, author_id: UUID
@@ -120,7 +111,7 @@ class PostCommentReplyService:
     """Service for post comment reply related operations."""
 
     def __init__(self):
-        self.model = PostCommentReply
+        self.model = BlogCommentReply
 
     def create_post_comment_reply(
         self, db: Session, comment_id: UUID, reply: str, author_id: UUID

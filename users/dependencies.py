@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from core.exceptions import AuthenticationError
 from core.security import decode_token
-from settings.database import get_db
+from core.database import get_db
 from users.resources import is_session_active
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/users/token")

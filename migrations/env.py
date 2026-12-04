@@ -4,7 +4,7 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 from dotenv import load_dotenv
 from alembic import context
-from settings.database import Base
+from core.database import Base
 import os
 
 load_dotenv()

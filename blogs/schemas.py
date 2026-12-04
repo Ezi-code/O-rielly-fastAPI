@@ -3,7 +3,7 @@
 from uuid import UUID
 from core.schemas import BaseSchema
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class PostCreateUpdate(BaseModel):
@@ -12,6 +12,8 @@ class PostCreateUpdate(BaseModel):
     title: str = Field(min_length=5, max_length=200)
     content: str = Field(min_length=10)
 
+    model_config = ConfigDict(from_attributes=True)
+
 
 class Post(PostCreateUpdate):
     """Schema for post output."""
@@ -19,6 +21,8 @@ class Post(PostCreateUpdate):
     title: str
     content: str
     author_id: UUID | None = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PostCommentCreate(BaseModel):
@@ -34,6 +38,8 @@ class PostComment(BaseSchema):
     comment: str
     author: UUID
 
+    model_config = ConfigDict(from_attributes=True)
+
 
 class PostCommentReplyCreate(BaseModel):
     """Schema for creating a post comment reply (input only)."""
@@ -47,3 +53,5 @@ class PostCommentReply(BaseSchema):
     comment_id: UUID
     reply: str
     author: UUID
+
+    model_config = ConfigDict(from_attributes=True)

@@ -45,7 +45,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             process_time = time.time() - start_time
             logger.error(
                 f"Request failed: {request.method} {request.url.path} "
-                f"[{request_id}] - Error: {str(e)} - Time: {process_time:.3f}s"
+                f"[{request_id}] - Error: {e} - Time: {process_time:.3f}s"
             )
             raise
 

@@ -7,7 +7,7 @@ from sqlalchemy import Column, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.declarative import declared_attr
 
-from settings.database import Base
+from core.database import Base
 
 
 def utcnow() -> datetime:

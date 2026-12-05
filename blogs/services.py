@@ -1,156 +1,124 @@
 """Blog services - business logic layer."""
 
-from typing import List
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from core.exceptions import NotFoundError
-from blogs.models import Blog, BlogComments, BlogCommentReply
-from blogs.schemas import PostCreateUpdate
-from .resources import BlogRepo
+from blogs.models import Blog
+from blogs.schemas import (
+    PostCreate,
+    PostCommentCreate,
+    PostCommentUpdate,
+    PostCommentReplyCreate,
+    PostCommentReply,
+    PostUpdate,
+)
+from .resources import BlogRepo, BlogCommentRepo, BlogCommentReplyRepo
 
 
 class PostService:
     """Service for post-related operations."""
 
     def __init__(self, blog_repo: BlogRepo):
-        self.repo = blog_repo
+        self.blog_repo = blog_repo
 
     def get_by_id(self, post_id: UUID) -> Blog | None:
         """Get a post by ID."""
-        return self.repo.get(post_id)
+        return self.blog_repo.get(post_id)
 
     def get_multi(
         self,
-        *,
         skip: int = 0,
         limit: int = 100,
-    ) -> List[Blog]:
+    ) -> list[Blog]:
         """Get multiple posts with pagination."""
-        return self.repo.get_all_blogs(skip, limit)
+        return self.blog_repo.get_all_blogs(skip, limit)
 
     def create(
-        self, db: Session, post_in: PostCreateUpdate, author_id: UUID | None = None
+        self, db: Session, post_in: PostCreate, author_id: UUID | None = None
     ) -> Blog:
         """Create a new post."""
-        post = Blog(
-            title=post_in.title,
-            content=post_in.content,
-            author_id=author_id,
-        )
+        post = self.blog_repo.create(post_in)
         db.add(post)
-        db.commit()
+        db.flush()
         db.refresh(post)
         return post
 
-    def update(self, db: Session, post: Blog, post_in: PostCreateUpdate) -> Blog:
+    def update(self, data: PostUpdate) -> Blog:
         """Update a post."""
-        update_data = post_in.model_dump(exclude_unset=True)
-
-        for field, value in update_data.items():
-            setattr(post, field, value)
-
-        db.add(post)
-        db.commit()
-        db.refresh(post)
-        return post
+        update_data = data.model_dump(exclude_unset=True)
+        blog = self.blog_repo.update(update_data)
+        return blog
 
     def delete(self, db: Session, post_id: UUID) -> None:
         """Delete a post."""
-        post = self.get_by_id(db, post_id)
-        db.delete(post)
-        db.commit()
+        return self.blog_repo.delete(post_id)
 
 
 class PostCommentService:
     """Service for post comment related operations."""
 
-    def __init__(self):
-        self.model = BlogComments
+    def __init__(self, comment_repo: BlogCommentRepo):
+        self.comment_repo = comment_repo
 
-    def create_post_comment(
-        self, db: Session, post_id: UUID, comment: str, author_id: UUID
-    ):
+    def create_post_comment(self, data: PostCommentCreate):
         """create post comment."""
-        post_comment = self.model(post_id=post_id, comment=comment, author=author_id)
-        db.add(post_comment)
-        db.commit()
-        db.refresh(post_comment)
+        post_comment = self.comment_repo.create(data)
+        post_comment.flush()
         return post_comment
 
     def get_post_comments(self, db: Session, post_id: UUID):
         """get post comments."""
-        return db.query(self.model).filter(self.model.post_id == post_id).all()
+        return self.comment_repo.get(post_id)
 
-    def update_post_comment(
-        self, db: Session, post_id: UUID, comment_id: UUID, comment: str
-    ):
+    def update_post_comment(self, data: PostCommentUpdate):
         """update post comment."""
+        update_data = data.model_dump(exclude_unset=True)
+        post_comment = self.comment_repo.update(update_data)
+        return post_comment
 
-        post_comment = db.query(self.model).filter(self.model.id == comment_id).first()
-        if post_comment:
-            post_comment.comment = comment
-            db.add(post_comment)
-            db.commit()
-            db.refresh(post_comment)
-            return post_comment
-        raise NotFoundError(detail="Post comment not found")
-
-    def delete_post_comment(self, db: Session, post_id: UUID, comment_id: UUID):
+    def delete_post_comment(self, db: Session, post_id: UUID, comment_id: UUID) -> bool:
         """delete post comment."""
-        post_comment = db.query(self.model).filter(self.model.id == comment_id).first()
-        if post_comment:
-            db.delete(post_comment)
-            db.commit()
+        post_comment = self.comment_repo.get(comment_id)
+        if post_comment and post_comment.post_id == post_id:
+            self.comment_repo.delete(comment_id)
             return True
-        raise NotFoundError(detail="Post comment not found")
+        return False
 
 
 class PostCommentReplyService:
     """Service for post comment reply related operations."""
 
-    def __init__(self):
-        self.model = BlogCommentReply
+    def __init__(self, comment_reply_repo: BlogCommentReplyRepo):
+        self.comment_reply_repo = comment_reply_repo
 
-    def create_post_comment_reply(
-        self, db: Session, comment_id: UUID, reply: str, author_id: UUID
-    ):
+    def create_post_comment_reply(self, data: PostCommentReplyCreate):
         """create post comment reply."""
-        post_comment_reply = self.model(
-            comment_id=comment_id, reply=reply, author=author_id
-        )
-        db.add(post_comment_reply)
-        db.commit()
-        db.refresh(post_comment_reply)
+        post_comment_reply = self.comment_reply_repo.create(data)
+        post_comment_reply.flush()
+        post_comment_reply.refresh()
         return post_comment_reply
 
     def get_post_comment_reply(self, db: Session, comment_id: UUID):
         """get post comments by id."""
-        return db.query(self.model).filter(self.model.comment_id == comment_id).all()
+        return self.comment_reply_repo.get(comment_id)
 
-    def update_post_comment_reply(
-        self, db: Session, reply_id: UUID, reply: str, author_id: UUID
-    ):
+    def update_post_comment_reply(self, data: PostCommentReply):
         """update post comment reply."""
-        post_comment_reply = (
-            db.query(self.model).filter(self.model.id == reply_id).first()
-        )
-        if post_comment_reply and post_comment_reply.author == author_id:
-            post_comment_reply.reply = reply
-            db.add(post_comment_reply)
-            db.commit()
-            db.refresh(post_comment_reply)
-            return post_comment_reply
-        raise NotFoundError(detail="Post comment reply not found")
+        update_data = data.model_dump(exclude_unset=True)
+        post_comment_reply = self.comment_reply_repo.update(update_data)
+        if post_comment_reply and post_comment_reply.author == update_data.get(
+            "author_id"
+        ):
+            post_comment_reply.reply = update_data.get("reply")
+            post_comment_reply.flush()
+            post_comment_reply.refresh()
+        return post_comment_reply
 
-    def delete_post_comment_reply(self, db: Session, reply_id: UUID, author_id: UUID):
+    def delete_post_comment_reply(self, reply_id: UUID, author_id: UUID):
         """delete post comment reply."""
-        post_comment_reply = (
-            db.query(self.model).filter(self.model.id == reply_id).first()
-        )
+        post_comment_reply = self.comment_reply_repo.get(reply_id)
         if post_comment_reply and post_comment_reply.author == author_id:
-            db.delete(post_comment_reply)
-            db.commit()
+            self.comment_reply_repo.delete(reply_id)
             return True
-        return NotFoundError(detail="Post comment reply not found")
+        return False

@@ -8,7 +8,7 @@ from settings.config import settings
 
 # Create synchronous engine for sync operations
 engine = create_engine(
-    settings.DATABASE_URL_SYNC,
+    settings.database_url_sync,
     poolclass=QueuePool,
     pool_size=10,
     max_overflow=20,
